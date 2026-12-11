@@ -16,7 +16,8 @@ const setVal = (id, value) => {
     if (el) el.value = value ?? '';
 };
 const money = n => (Number(n) || 0).toLocaleString('th-TH', {
-    minimumFractionDigits: 2
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
 });
 
 /* ==========================================================================
@@ -336,7 +337,6 @@ function renderCart() {
 
     tbody.innerHTML = cart.map((item, index) => {
         const lineTotal = getLineTotal(item);
-        const netUnitPrice = getNetUnitPrice(item);
 
         return `
             <tr class="hover:bg-gray-50 text-xs">
@@ -585,15 +585,8 @@ function openPreviewModal() {
             const discLabel = hasDiscount
                 ? item.discountType === 'PERCENT'
                     ? `${item.discountVal}%`
-                    : `${item.discountVal}฿`
+                    : `${money(item.discountVal)} ฿`
                 : '-';
-
-            const unitPriceHtml = hasDiscount
-                ? `
-                    <div>${money(netUnitPrice)}</div>
-                    <div class="text-[9px] text-gray-400">เดิม ${money(item.unitPrice)}</div>
-                `
-                : `${money(item.unitPrice)}`;
 
             return `
                 <tr>
@@ -611,15 +604,19 @@ function openPreviewModal() {
                     </td>
 
                     <td class="py-2 px-2 text-right">
-                        ${unitPriceHtml}
-                    </td>
-
-                    <td class="py-2 px-2 text-center">
-                        ${item.qty}
+                        ${money(item.unitPrice)}
                     </td>
 
                     <td class="py-2 px-2 text-center text-gray-600">
                         ${discLabel}
+                    </td>
+
+                    <td class="py-2 px-2 text-right">
+                        ${money(netUnitPrice)}
+                    </td>
+
+                    <td class="py-2 px-2 text-center">
+                        ${item.qty}
                     </td>
 
                     <td class="py-2 px-2 text-right font-medium">
