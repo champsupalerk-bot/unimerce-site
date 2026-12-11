@@ -105,7 +105,7 @@ function showSearchLoading(isLoading) {
 }
 
 /* ==========================================================================
-   1. CUSTOMER LOGIC
+1. CUSTOMER LOGIC
    ========================================================================== */
 
 function setCustomerMode(mode) {
@@ -197,7 +197,7 @@ function clearCustomerFields() {
 }
 
 /* ==========================================================================
-   2. PRODUCT SEARCH & CART
+2. PRODUCT SEARCH & CART
    ========================================================================== */
 
 function searchProducts(query) {
@@ -336,6 +336,7 @@ function renderCart() {
 
     tbody.innerHTML = cart.map((item, index) => {
         const lineTotal = getLineTotal(item);
+        const netUnitPrice = getNetUnitPrice(item);
 
         return `
             <tr class="hover:bg-gray-50 text-xs">
@@ -472,6 +473,11 @@ function getLineTotal(item) {
     return Math.max(0, rawTotal - discount);
 }
 
+function getNetUnitPrice(item) {
+    const qty = Math.max(1, Number(item.qty) || 1);
+    return getLineTotal(item) / qty;
+}
+
 function calculateTotals() {
     let subtotal = 0;
 
@@ -491,9 +497,30 @@ function calculateTotals() {
         ? subtotal * (billDiscVal / 100)
         : billDiscVal;
 
-    const grandTotal = Math.max(0, subtotal - billDiscountAmt);
+    const afterBillDiscount = Math.max(0, subtotal - billDiscountAmt);
+    const vatMode = val('vatMode') || 'NONE';
+
+    let beforeVat = afterBillDiscount;
+    let vatAmt = 0;
+    let grandTotal = afterBillDiscount;
+
+    if (vatMode === 'VAT7') {
+        beforeVat = afterBillDiscount / 1.07;
+        vatAmt = afterBillDiscount - beforeVat;
+        grandTotal = afterBillDiscount;
+    }
 
     if ($('txtSubtotal')) {$('txtSubtotal').innerText = `${money(subtotal)} ฿`;
+    }
+
+    if ($('txtVatAmt')) {$('txtVatAmt').innerText = `${money(vatAmt)} ฿`;
+    }
+
+    if ($('txtBeforeVat')) {$('txtBeforeVat').innerText = `${money(beforeVat)} ฿`;
+    }
+
+    if ($('rowBeforeVat')) {
+        $('rowBeforeVat').classList.toggle('hidden', vatMode !== 'VAT7');
     }
 
     if ($('txtGrandTotal')) {$('txtGrandTotal').innerText = `${money(grandTotal)} ฿`;
@@ -502,12 +529,15 @@ function calculateTotals() {
     return {
         subtotal,
         billDiscountAmt,
+        vatMode,
+        beforeVat,
+        vatAmt,
         grandTotal
     };
 }
 
 /* ==========================================================================
-   3. PREVIEW
+3. PREVIEW
    ========================================================================== */
 
 function openPreviewModal() {
@@ -549,12 +579,21 @@ function openPreviewModal() {
     if (tbody) {
         tbody.innerHTML = cart.map((item, index) => {
             const lineTotal = getLineTotal(item);
+            const netUnitPrice = getNetUnitPrice(item);
+            const hasDiscount = item.discountVal > 0;
 
-            const discLabel = item.discountVal > 0
+            const discLabel = hasDiscount
                 ? item.discountType === 'PERCENT'
                     ? `${item.discountVal}%`
                     : `${item.discountVal}฿`
                 : '-';
+
+            const unitPriceHtml = hasDiscount
+                ? `
+                    <div>${money(netUnitPrice)}</div>
+                    <div class="text-[9px] text-gray-400">เดิม ${money(item.unitPrice)}</div>
+                `
+                : `${money(item.unitPrice)}`;
 
             return `
                 <tr>
@@ -572,7 +611,7 @@ function openPreviewModal() {
                     </td>
 
                     <td class="py-2 px-2 text-right">
-                        ${money(item.unitPrice)}
+                        ${unitPriceHtml}
                     </td>
 
                     <td class="py-2 px-2 text-center">
@@ -599,6 +638,20 @@ function openPreviewModal() {
     if ($('lblBillDiscount')) {$('lblBillDiscount').innerText = money(totals.billDiscountAmt);
     }
 
+    if ($('lblBeforeVat')) {$('lblBeforeVat').innerText = money(totals.beforeVat);
+    }
+
+    if ($('lblVatAmt')) {$('lblVatAmt').innerText = money(totals.vatAmt);
+    }
+
+    if ($('lblRowBeforeVat')) {
+        $('lblRowBeforeVat').classList.toggle('hidden', totals.vatMode !== 'VAT7');
+    }
+
+    if ($('lblRowVat')) {
+        $('lblRowVat').classList.toggle('hidden', totals.vatMode !== 'VAT7');
+    }
+
     if ($('lblGrandTotal')) {$('lblGrandTotal').innerText = money(totals.grandTotal);
     }
 
@@ -610,7 +663,7 @@ function closePreviewModal() {
 }
 
 /* ==========================================================================
-   4. DOWNLOAD DOCUMENT
+4. DOWNLOAD DOCUMENT
    ========================================================================== */
 
 async function downloadDocument(type) {
@@ -669,7 +722,7 @@ async function downloadDocument(type) {
 }
 
 /* ==========================================================================
-   5. RESET
+5. RESET
    ========================================================================== */
 
 function resetForm() {
@@ -688,7 +741,7 @@ function resetForm() {
 }
 
 /* ==========================================================================
-   6. REFRESH PRODUCT CACHE
+6. REFRESH PRODUCT CACHE
    ========================================================================== */
 
 async function refreshProductCache() {
