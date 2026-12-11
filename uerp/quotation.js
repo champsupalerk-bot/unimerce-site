@@ -571,7 +571,12 @@ function openPreviewModal() {
             : '';
     }
 
-    if ($('lblDocRemark')) {$('lblDocRemark').innerText = val('docRemark') || '-';
+    const defaultRemark = 'ยืนราคา 14 วัน';
+    const extraRemark = val('docRemark');
+    if ($('lblDocRemark')) {
+        $('lblDocRemark').innerText = extraRemark
+            ? `${defaultRemark}\n${extraRemark}`
+            : defaultRemark;
     }
 
     const tbody = $('lblTableBody');
