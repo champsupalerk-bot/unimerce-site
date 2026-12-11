@@ -611,7 +611,7 @@ function openPreviewModal() {
                         ${discLabel}
                     </td>
 
-                    <td class="py-2 px-2 text-right">
+                    <td class="py-2 px-2 text-center">
                         ${money(netUnitPrice)}
                     </td>
 
